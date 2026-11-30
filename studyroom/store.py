@@ -4,6 +4,7 @@ Files (in ~/.local/share/ypt-study/ unless STUDYROOM_DATA_DIR is set):
   data.json          subjects, tasks, deadlines, settings
   sessions.jsonl     one study session per line (append-only log, LLM friendly)
   timer.json         the running timer (also read by the top-bar extension)
+  journal/YYYY-MM-DD.md  one Markdown journal note per study day
   SESSIONS-FORMAT.md describes sessions.jsonl for future analysis
   backups/YYYY-MM-DD/ one copy of data.json + sessions.jsonl per day (last 30 kept)
 """
@@ -13,7 +14,7 @@ import re
 import shutil
 import time
 import uuid
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from gi.repository import GLib, GObject
@@ -59,6 +60,12 @@ timezone), 24-hour.
 
 Useful aggregations: total study_seconds per subject, per study_day, per ISO week; streaks of
 consecutive study_days; distribution of start_time; average session length.
+
+## Journal
+
+`journal/YYYY-MM-DD.md` holds the journal note for that study day (same rollover rule as study_day),
+as Markdown: `#`/`##` headings, `**bold**`, `*italic*`, `~~strikethrough~~`, `- ` bullets and
+`- [ ] ` / `- [x] ` checklist items. Days without a file have no note.
 """
 
 
@@ -97,6 +104,8 @@ class Store(GObject.Object):
         self._load()
         self.sessions = self._load_sessions()
         self.timer = self._load_timer()
+        self.journal_dir = self.dir / "journal"
+        self.journal = self._load_journal()
         self._backup()
         _atomic_write(self.dir / "SESSIONS-FORMAT.md", FORMAT_DOC)
         self.prune_done()
@@ -149,6 +158,8 @@ class Store(GObject.Object):
             for p in (self.data_path, self.sessions_path):
                 if p.exists():
                     shutil.copy2(p, target / p.name)
+            if (self.dir / "journal").is_dir():
+                shutil.copytree(self.dir / "journal", target / "journal")
         # Only ever prune folders this app created (named YYYY-MM-DD inside its own backups dir).
         dated = sorted(d for d in bdir.iterdir() if d.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d.name))
         for old in dated[:-BACKUPS_KEPT]:
@@ -428,3 +439,38 @@ class Store(GObject.Object):
                 target_minutes=round(t["target"] / 60) if t.get("target") else None)
             self.add_session(rec)
         return rec, studied
+
+    # ------------------------------------------------------------------ journal
+    # One Markdown file per study day: journal/YYYY-MM-DD.md. Stored text always ends with one newline.
+    def _load_journal(self):
+        out = {}
+        if self.journal_dir.is_dir():
+            for p in self.journal_dir.glob("*.md"):
+                if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.md", p.name):
+                    try:
+                        text = p.read_text(encoding="utf-8")
+                        if text.strip():
+                            out[date.fromisoformat(p.stem)] = text
+                    except (OSError, ValueError):
+                        continue
+        return out
+
+    def journal_text(self, d: date) -> str:
+        """Note text for a day, without the trailing newline."""
+        return self.journal.get(d, "").rstrip("\n")
+
+    def set_journal(self, d: date, text: str):
+        text = text.rstrip("\n") + "\n" if text.strip() else ""
+        if self.journal.get(d, "") == text:
+            return
+        p = self.journal_dir / f"{d.isoformat()}.md"
+        if text:
+            self.journal_dir.mkdir(exist_ok=True)
+            _atomic_write(p, text)
+            self.journal[d] = text
+        else:
+            # The user erased the whole note: the now-empty file is removed (nothing is lost).
+            self.journal.pop(d, None)
+            if p.exists():
+                p.unlink()
+        self.emit("changed", "journal")

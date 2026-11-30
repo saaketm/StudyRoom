@@ -2,6 +2,15 @@
 
 All notable changes to StudyRoom. Dates are DD/MM/YYYY.
 
+## 1.1.0 – 30/11/2026
+
+### Added
+- **Journal** tab: one note per day in an Apple-Notes-style list (every day, newest first, grouped by
+  month, with previews). Any day can be written on, including future days via the calendar button.
+  Formatting toolbar and shortcuts (bold, italic, strikethrough, headings, bullet lists, clickable
+  checklists), automatic saving, search, word count, and each day's study time and deadlines shown under
+  the date. Notes are stored as Markdown files in `journal/` and included in the daily backups.
+
 ## 1.0.1 – 24/11/2026
 
 ### Fixed

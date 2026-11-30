@@ -3,8 +3,8 @@
 A clean, native study timer and deadline tracker for Ubuntu / GNOME, loosely inspired by the
 mobile study-timer app *Yeolpumta (YPT)* — **without** any app or website blocking.
 
-Time your study sessions per subject, see your history for all time, and keep your to-dos and deadlines
-in the same place.
+Time your study sessions per subject, see your history for all time, keep your to-dos and deadlines,
+and write a daily journal, all in the same place.
 
 ![Study page](docs/screenshots/study-light.png)
 
@@ -12,7 +12,8 @@ in the same place.
 |---|---|
 | ![To-do](docs/screenshots/todo-light.png) | ![Calendar (dark, Ocean theme)](docs/screenshots/calendar-dark.png) |
 | ![History – week](docs/screenshots/history-week-light.png) | ![History – day timeline (dark)](docs/screenshots/history-day-dark.png) |
-| ![Settings](docs/screenshots/settings-light.png) | ![Deadline editor (dark)](docs/screenshots/dialog-dark.png) |
+| ![Journal](docs/screenshots/journal-light.png) | ![Deadline editor (dark)](docs/screenshots/dialog-dark.png) |
+| ![Settings](docs/screenshots/settings-light.png) | |
 
 *Screenshots use made-up sample data.*
 
@@ -42,6 +43,16 @@ in the same place.
 - Deadlines have a date and an optional time (otherwise due at the end of the day) plus notes.
 - Ticked tasks and deadlines are **removed automatically 14 days after you tick them**, so the completed
   list doesn't grow forever.
+
+**Journal**
+- One note per day, Apple-Notes style: a list of every day on the left (newest first, grouped by month,
+  with a preview of each note), the note on the right with the day and date on top.
+- Write on any day, including future ones (the calendar button jumps to any date).
+- Basic formatting with a toolbar or shortcuts: bold, italic, strikethrough, headings, bullet lists and
+  checklists (click a box to tick it). Notes are saved automatically as plain Markdown files.
+- Search across all notes, a word count, and, for each day, how long you studied (per subject) and that
+  day's deadlines.
+- Follows the "new day starts at" setting, so a 01:30 entry can still count towards the previous day.
 
 **History**
 - Day / Week / Month / Year / All time.
@@ -107,9 +118,13 @@ To try it without installing: `./bin/studyroom`
 4. **Deadlines** → *To-do*: type a task and press Enter (the dot on the right picks its colour).
    Click a task to edit or delete it; click the circle to tick it.
    *Calendar*: click a day to see it, double-click (or press **+**) to add a deadline.
-5. **History** → switch between Day / Week / Month / Year / All time; use the arrows to move back in time.
+5. **Journal** → today's note is open; just start typing. Pick another day in the list, or use the
+   calendar button (top left) to jump to any date. Formatting: `Ctrl+B` bold, `Ctrl+I` italic,
+   `Ctrl+Shift+X` strikethrough, `Ctrl+1`/`Ctrl+2` headings, `Ctrl+Shift+8` bullets, `Ctrl+Shift+L` checklist,
+   `Ctrl+F` search. Pressing Enter in a list continues it; Enter on an empty item ends it.
+6. **History** → switch between Day / Week / Month / Year / All time; use the arrows to move back in time.
    Hover over the chart bars for details. **+** adds a session you forgot to time.
-6. **Settings** → change the theme, light/dark mode, when a new study day starts, and more.
+7. **Settings** → change the theme, light/dark mode, when a new study day starts, and more.
 
 **Top-bar timer:** turn it on in *Settings → Top bar*, then log out and back in once (GNOME on Wayland
 only loads newly installed extensions at login).
@@ -126,6 +141,7 @@ Everything lives in `~/.local/share/ypt-study/`:
 | `sessions.jsonl` | one line per study session — easy to analyse with a script, a spreadsheet or an LLM |
 | `SESSIONS-FORMAT.md` | describes every field of `sessions.jsonl` |
 | `timer.json` | the session currently running (read by the top-bar timer) |
+| `journal/YYYY-MM-DD.md` | one journal note per day, as Markdown (erasing a whole note removes its file) |
 | `backups/` | an automatic daily copy of the above, last 30 days kept |
 
 Files are written atomically. An unreadable `data.json` is never deleted: it is kept aside and the newest
@@ -158,6 +174,7 @@ studyroom/               the app (Python, GTK4 + libadwaita)
   store.py               all data storage and logic
   study_page.py          Study page        deadlines_page.py  To-do + Calendar
   history_page.py        History page      settings_page.py   Settings
+  journal_page.py        Journal page
   charts.py              native charts     theme.py           themes + stylesheet
   timeutil.py colors.py widgets.py         helpers
 extension/               optional GNOME Shell top-bar timer

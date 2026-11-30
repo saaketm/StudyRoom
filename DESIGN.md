@@ -10,6 +10,7 @@ and modify the project without other context.
 - **Study history for all time**, by subject, viewable in the app and stored in a format that is easy to
   analyse later.
 - A built-in **deadline tracker**: a colour-coded to-do list plus a calendar of deadlines.
+- A **daily journal**: one note per day, editable for any day (past or future).
 - Feels like a normal desktop app launched from the dock/taskbar.
 - Design priority: **functionality > good looks > minimalism**.
 - 24-hour time, day/month/year dates (DD/MM/YY; DD/MM/YYYY in calendar views), always from the local
@@ -42,6 +43,7 @@ The app runs directly from its folder (`bin/studyroom` adds the folder to `sys.p
 | `app.py` | `Adw.Application`, main window, sidebar, 250 ms tick, background timing, notifications, sound, D-Bus actions |
 | `study_page.py` | subjects list, ring timer, start / countdown / pause / stop / discard, subject dialog |
 | `deadlines_page.py` | To-do and Calendar views, task/deadline editor |
+| `journal_page.py` | day list, Markdown note editor (live styling, toolbar, shortcuts), search, day summary |
 | `history_page.py` | range selection, stats, charts, breakdown, session list, manual-session dialog |
 | `charts.py` | cairo-drawn `StackedBars`, `DayTimeline`, `ShareBar` |
 | `settings_page.py` | preferences, top-bar extension switch |
@@ -64,7 +66,8 @@ variable `STUDYROOM_DATA_DIR`, which is how tests use a throwaway folder.
 | `sessions.jsonl` | append-only log, one completed session per line |
 | `SESSIONS-FORMAT.md` | field documentation for the log (regenerated on start) |
 | `timer.json` | running timer or `{"active": false}`; also read by the top-bar extension |
-| `backups/YYYY-MM-DD/` | daily copy of `data.json` + `sessions.jsonl`; newest 30 kept |
+| `journal/YYYY-MM-DD.md` | one Markdown note per study day |
+| `backups/YYYY-MM-DD/` | daily copy of `data.json`, `sessions.jsonl` and `journal/`; newest 30 kept |
 
 **Safety rules**
 - Writes are atomic (`.tmp` → `fsync` → `os.replace`); the session log is appended with `fsync`.
@@ -73,8 +76,8 @@ variable `STUDYROOM_DATA_DIR`, which is how tests use a throwaway folder.
 - Damaged lines in `sessions.jsonl` are skipped on load, not removed.
 - Backup pruning only touches folders named exactly `YYYY-MM-DD` inside the app's own `backups/` folder.
 - Every user-initiated deletion (subject, task, deadline, session, discard) asks for confirmation.
-  The only automatic deletion is the 14-day removal of completed items, which is a feature and is
-  shown in the UI ("Clears in 5d").
+  The only automatic deletions are the 14-day removal of completed items, which is a feature and is
+  shown in the UI ("Clears in 5d"), and removing a journal file whose note the user has emptied.
 
 **Records**
 
@@ -175,6 +178,24 @@ top-bar timer switch; data folder location.
 defines an accent plus one light and one dark tint; the other surfaces are derived by mixing toward white.
 The CSS is regenerated whenever light/dark changes (`Adw.StyleManager` `notify::dark`).
 
+**Journal** — two panes, like Apple Notes.
+- List: every day from the earliest note (or today) to today, plus any future day that has a note, newest
+  first, with month headers. Each row shows "Mon, 30/11/26", "Today" where relevant, and the first line of
+  the note as a preview ("No entry" when empty). A day reached through the calendar button is listed while
+  it is open or has a note. The search box filters to notes containing the text (case-insensitive).
+- Note: "Weekday, DD/MM/YY" with Today / Yesterday / Tomorrow / "N days ago"; a line with that study day's
+  total and per-subject time; that date's deadlines as coloured chips (click to open the editor); a
+  formatting toolbar; the text; "Saved HH:MM" and a word count at the bottom.
+- Days follow the study-day rollover setting, the same as the timer.
+- Format: Markdown, edited as source with live styling rather than a hidden rich-text model, so the
+  saved file is exactly what is on screen and stays readable anywhere. Headings are enlarged, bold /
+  italic / strikethrough are styled and their marks faded, list bullets and checkbox marks use the
+  accent colour, and ticked items are struck through. Clicking a `[ ]` toggles it. Enter continues a
+  list; Enter on an empty item ends it. Toolbar buttons and shortcuts wrap the selection or toggle line
+  prefixes. Undo/redo is the text view's own.
+- Saving: 0.6 s after typing stops, and immediately when switching day or section or closing the window.
+  Files are written atomically; emptying a note removes its file.
+
 ## 8. Top-bar timer (GNOME Shell extension)
 
 UUID `studyroom-timer@studyroom.local`, ES-module extension for GNOME Shell 48–51.
@@ -221,6 +242,7 @@ Naming: the display name is **StudyRoom**; the application ID `io.github.studyro
 - Sessions crossing the study-day boundary count fully toward the day they started.
 - Tasks have no due date or drag-to-reorder (dated items belong in the calendar).
 - One session at a time.
+- The journal shows Markdown marks (faded) rather than hiding them.
 - The History session list shows at most 200 sessions per range.
 - No import/export UI and no sync; data is local by design (the JSON files are easy to process).
 - No automated test suite in the repository yet.

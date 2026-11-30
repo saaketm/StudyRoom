@@ -43,6 +43,8 @@ BASE_CSS = """
 .subject-row-running { background: color-mix(in srgb, var(--accent-bg-color) 12%, transparent); }
 .theme-card { padding: 8px; border-radius: 14px; }
 .theme-card:checked { background: color-mix(in srgb, var(--accent-bg-color) 18%, transparent); }
+.journal-text { font-size: 15px; }
+.journal-text text { background: transparent; }
 .month-head { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; opacity: 0.65; margin-top: 12px; }
 """
 

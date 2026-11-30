@@ -13,6 +13,7 @@ from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 from . import APP_ID, APP_NAME, timeutil as tu  # noqa: E402
 from .deadlines_page import DeadlinesPage  # noqa: E402
 from .history_page import HistoryPage  # noqa: E402
+from .journal_page import JournalPage  # noqa: E402
 from .settings_page import SettingsPage  # noqa: E402
 from .store import Store  # noqa: E402
 from .study_page import StudyPage  # noqa: E402
@@ -21,6 +22,7 @@ from .widgets import ColorDot, label  # noqa: E402
 
 SECTIONS = [("study", "Study", "alarm-symbolic"),
             ("deadlines", "Deadlines", "x-office-calendar-symbolic"),
+            ("journal", "Journal", "document-edit-symbolic"),
             ("history", "History", "document-open-recent-symbolic"),
             ("settings", "Settings", "emblem-system-symbolic")]
 SOUND = "/usr/share/sounds/freedesktop/stereo/complete.oga"
@@ -76,7 +78,8 @@ class MainWindow(Adw.ApplicationWindow):
 
         # content pages
         self.pages = {"study": StudyPage(self, self.store), "deadlines": DeadlinesPage(self, self.store),
-                      "history": HistoryPage(self, self.store), "settings": SettingsPage(self, self.store)}
+                      "journal": JournalPage(self, self.store), "history": HistoryPage(self, self.store),
+                      "settings": SettingsPage(self, self.store)}
         self.nav_pages = {}
         for key, page in self.pages.items():
             tv = Adw.ToolbarView()
@@ -119,6 +122,8 @@ class MainWindow(Adw.ApplicationWindow):
     def _nav_selected(self, _lb, row):
         if row is None:
             return
+        if getattr(self, "current", None) == "journal":
+            self.pages["journal"].flush()
         self.current = row.key
         self.split.set_content(self.nav_pages[row.key])
         self.split.set_show_content(True)
@@ -143,6 +148,7 @@ class MainWindow(Adw.ApplicationWindow):
             self.sb_time.set_label(tu.clock(t["target"] - e if t["mode"] == "down" else e))
 
     def _close_request(self, _w):
+        self.pages["journal"].flush()
         if not self.store.timer:
             return False
         d = Adw.AlertDialog(heading="A session is running",
@@ -227,6 +233,7 @@ class StudyRoomApp(Adw.Application):
             self._last_minute = minute
             if self.win:
                 self.win.pages["deadlines"].minute_tick()
+                self.win.pages["journal"].minute_tick()
             else:
                 st.prune_done()
         return True
